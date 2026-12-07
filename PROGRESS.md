@@ -142,6 +142,26 @@
 - Tested: full rebuild with no warning; no `static`, `bool`, `enum`, `tolower`, `continue` in
   the code; every function is used; the demo program ran and wrote the 3 files.
 
+### Course on the code (7 Dec 2026)
+- `explain/course/`, open `index.html` (works offline): one page per `.c` with its `.h`, 8 pages
+  that follow one action, files on disk, Makefile, notions outside the lessons, `CHECKLIST.md`.
+- The code was not changed. If the code changes, the course does not update itself.
+- Checked: the 195 functions the compiler sees each have a card; every non-empty source line is
+  shown; the constants, global values and struct fields are each named in an explanation; internal
+  links resolve. Not checked: that every sentence is right, the links that open the lesson PDFs at a
+  slide, Back/Next clicked by hand (only driven by a script in headless Edge).
+- Found while writing it, NOT fixed, your choice (details in `explain/course/index.html#bugs`):
+  1. "Reserved: it cannot be deleted." stays on the row after the reservation ends.
+  2. An expired product shows 0.000 TND on "My stock".
+  3. Escape closes the app.
+  4. A cancel can push a quantity above 999.
+  5. A shop name of 30 very wide letters overflows the side menu.
+  6. The badge can show -0% or -100% for a product that is not free.
+  7. Totals overflow an `int` with huge values.
+  8. Clicking the edge of the "Seller" pill also selects a text box.
+  9. A comment in `panier.c` (lines 60-61) is wrong.
+  10. A failed save is only reported in the terminal.
+
 ## Decisions (short list; details in SPEC.md and CLAUDE.md)
 - Explain pages: keep writing them, do not wait for me; list unread ones below.
 - Files (`fopen`, `fwrite`, `fread`, `fclose`) allowed, explain page `explain/files.html` at step 2.
@@ -191,3 +211,4 @@ list made of cells `{ donnee; suivant }` like the lessons. Links between lists u
 - `explain/defilement.html` (step 3)
 - `explain/textformat.html` (step 3)
 - `explain/memoire.html` (after step 7)
+- `explain/course/index.html` and the pages it links to (the course)
