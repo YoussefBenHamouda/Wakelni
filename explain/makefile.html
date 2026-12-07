@@ -1,0 +1,102 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>The Makefile</title>
+<style>
+body{font-family:Segoe UI,Arial,sans-serif;background:#F6F7F4;color:#1E2421;margin:0;line-height:1.55;font-size:18px}
+main{max-width:980px;margin:0 auto;padding:32px 24px 80px}
+h1{font-size:38px;margin:0 0 6px;color:#146146}
+h2{font-size:26px;margin:44px 0 10px;color:#146146;border-bottom:3px solid #D8F3E5;padding-bottom:4px}
+.sub{color:#626E68;font-size:19px;margin-bottom:24px}
+.box{background:#fff;border-radius:18px;padding:18px 22px;margin:16px 0;box-shadow:0 4px 18px rgba(0,0,0,.07)}
+.warn{background:#FDECEC;border-left:6px solid #D9383A}
+.tip{background:#D8F3E5;border-left:6px solid #1B7F5C}
+pre{background:#1E2421;color:#E8F2EC;border-radius:12px;padding:14px 18px;overflow-x:auto;font-size:16px;line-height:1.45}
+code{font-family:Consolas,monospace;background:#EEF1EE;border-radius:4px;padding:1px 5px;font-size:.92em}
+pre code{background:none;padding:0;color:inherit}
+.k{color:#7FD1AE}.c{color:#9AA8A1}.s{color:#F2B880}
+svg{display:block;margin:14px auto;max-width:100%;height:auto}
+svg text{font-family:Segoe UI,Arial,sans-serif}
+ol.steps li{margin:10px 0}
+table{border-collapse:collapse;margin:10px 0}td,th{border:1px solid #D5DBD7;padding:6px 12px;text-align:left}th{background:#D8F3E5}
+</style>
+</head><body><main>
+<h1>The Makefile</h1>
+<div class="sub">Used for the first time at step 1. Outside your lessons, allowed by CLAUDE.md. Read <i>fichiers-separes.html</i> first.</div>
+
+<h2>1. Why a Makefile?</h2>
+<p>With one file you type <code>gcc main.c -o main.exe</code>. Wakelni will have many files plus raylib, so the command becomes long:</p>
+<pre><code>gcc -std=c11 -Wall -Wextra -g src/main.c src/ui.c src/connexion.c -o wakelni.exe -lraylib -lopengl32 -lgdi32 -lwinmm</code></pre>
+<p>A <b>Makefile</b> is a text file that writes this command once. You then type only <code>make</code>. Bonus: <code>make</code> rebuilds <b>only the files that changed</b>.</p>
+
+<h2>2. One rule = target, what it needs, the command</h2>
+<svg viewBox="0 0 900 220" width="900">
+ <rect x="40" y="30" width="820" height="120" rx="14" fill="#1E2421"/>
+ <text x="70" y="75" font-size="22" font-family="Consolas,monospace" fill="#F2B880">wakelni.exe</text>
+ <text x="215" y="75" font-size="22" font-family="Consolas,monospace" fill="#E8F2EC">:</text>
+ <text x="245" y="75" font-size="22" font-family="Consolas,monospace" fill="#7FD1AE">src/main.o src/ui.o src/connexion.o</text>
+ <rect x="70" y="95" width="70" height="34" fill="#D9383A" opacity="0.6"/>
+ <text x="105" y="118" text-anchor="middle" font-size="14" fill="#fff">TAB</text>
+ <text x="150" y="120" font-size="22" font-family="Consolas,monospace" fill="#E8F2EC">gcc ... -o wakelni.exe ...</text>
+ <text x="140" y="180" text-anchor="middle" font-size="16" fill="#E86F2C" font-weight="bold">target: what to build</text>
+ <text x="520" y="180" text-anchor="middle" font-size="16" fill="#1B7F5C" font-weight="bold">what it needs (dependencies)</text>
+ <text x="300" y="210" text-anchor="middle" font-size="16">the command line must start with a real TAB, not spaces</text>
+</svg>
+<div class="box warn">The most common Makefile error is <code>missing separator</code>. It means the command line starts with spaces instead of a TAB.</div>
+
+<h2>3. make only rebuilds what changed</h2>
+<p><code>make</code> compares the dates of the files. If <code>ui.c</code> is newer than <code>ui.o</code>, it recompiles <code>ui.o</code>, then links the <code>.exe</code> again. The other <code>.o</code> are reused.</p>
+<svg viewBox="0 0 900 250" width="900">
+ <defs><marker id="m" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 z" fill="#146146"/></marker></defs>
+ <g font-size="16" text-anchor="middle">
+ <rect x="360" y="15" width="180" height="50" rx="10" fill="#E86F2C"/><text x="450" y="46" fill="#fff" font-weight="bold">wakelni.exe</text>
+ <rect x="60" y="100" width="180" height="50" rx="10" fill="#D8F3E5" stroke="#1B7F5C" stroke-width="2"/><text x="150" y="131">main.o  (kept)</text>
+ <rect x="360" y="100" width="180" height="50" rx="10" fill="#E86F2C"/><text x="450" y="131" fill="#fff" font-weight="bold">ui.o  (rebuilt)</text>
+ <rect x="660" y="100" width="180" height="50" rx="10" fill="#D8F3E5" stroke="#1B7F5C" stroke-width="2"/><text x="750" y="131">connexion.o (kept)</text>
+ <rect x="60" y="185" width="180" height="50" rx="10" fill="#fff" stroke="#626E68"/><text x="150" y="216">main.c  10:02</text>
+ <rect x="360" y="185" width="180" height="50" rx="10" fill="#FFF1E6" stroke="#E86F2C" stroke-width="3"/><text x="450" y="216">ui.c  10:45 changed</text>
+ <rect x="660" y="185" width="180" height="50" rx="10" fill="#fff" stroke="#626E68"/><text x="750" y="216">connexion.c 10:02</text>
+ </g>
+ <g stroke="#146146" stroke-width="2.5"><line x1="150" y1="100" x2="380" y2="67" marker-end="url(#m)"/><line x1="450" y1="100" x2="450" y2="68" marker-end="url(#m)"/><line x1="750" y1="100" x2="520" y2="67" marker-end="url(#m)"/>
+ <line x1="150" y1="185" x2="150" y2="153" marker-end="url(#m)"/><line x1="450" y1="185" x2="450" y2="153" marker-end="url(#m)"/><line x1="750" y1="185" x2="750" y2="153" marker-end="url(#m)"/></g>
+</svg>
+<p>A <code>.o</code> also depends on the <code>.h</code> files: if you change a struct in <code>ui.h</code>, every file that includes it must be recompiled. Our Makefile says "every <code>.o</code> depends on all the <code>.h</code>", which is simple and safe.</p>
+
+<h2>4. The Wakelni Makefile, line by line</h2>
+<pre><code>CC = gcc
+CFLAGS = -std=c11 -Wall -Wextra -g
+LIBS = -lraylib -lopengl32 -lgdi32 -lwinmm
+OBJ = src/main.o src/ui.o src/connexion.o
+HEADERS = src/ui.h src/connexion.h
+
+wakelni.exe: $(OBJ)
+	$(CC) $(OBJ) -o wakelni.exe $(LIBS)
+
+src/%.o: src/%.c $(HEADERS)
+	$(CC) $(CFLAGS) -c $&lt; -o $@
+
+clean:
+	rm -f src/*.o wakelni.exe</code></pre>
+<table>
+<tr><th>Line</th><th>Meaning</th></tr>
+<tr><td><code>CC = gcc</code></td><td>A variable, like <code>#define</code>. <code>$(CC)</code> is replaced by <code>gcc</code>.</td></tr>
+<tr><td><code>CFLAGS</code></td><td>The options from CLAUDE.md: C11, all warnings, <code>-g</code> for the debugger.</td></tr>
+<tr><td><code>LIBS</code></td><td>Libraries to link: raylib, and the Windows libraries raylib needs (graphics, windows, sound timer).</td></tr>
+<tr><td><code>OBJ</code></td><td>The list of <code>.o</code> files. A new <code>.c</code> file means adding its <code>.o</code> here.</td></tr>
+<tr><td><code>wakelni.exe: $(OBJ)</code></td><td>The first rule is the default: <code>make</code> alone builds the program by linking all <code>.o</code>.</td></tr>
+<tr><td><code>src/%.o: src/%.c</code></td><td>One rule for every file: <code>%</code> is "any name". <code>ui.o</code> is made from <code>ui.c</code>.</td></tr>
+<tr><td><code>$&lt;</code> and <code>$@</code></td><td><code>$&lt;</code> = the first need (<code>src/ui.c</code>). <code>$@</code> = the target (<code>src/ui.o</code>).</td></tr>
+<tr><td><code>-c</code></td><td>Compile only, do not link (makes a <code>.o</code>).</td></tr>
+<tr><td><code>clean</code></td><td><code>make clean</code> deletes the built files, to restart from zero.</td></tr>
+</table>
+
+<h2>5. Step by step: what happens when you type make</h2>
+<ol class="steps">
+<li>Open the <b>MSYS2 UCRT64</b> terminal and go to the folder: <code>cd /c/Users/youss/OneDrive/Bureau/Wakelni</code></li>
+<li>Type <code>make</code>. make reads the first rule: it needs <code>wakelni.exe</code>, which needs the three <code>.o</code>.</li>
+<li>For each <code>.o</code> that is missing or older than its <code>.c</code> or a <code>.h</code>: it runs <code>gcc -std=c11 -Wall -Wextra -g -c src/ui.c -o src/ui.o</code>.</li>
+<li>Then it links: <code>gcc src/main.o src/ui.o src/connexion.o -o wakelni.exe -lraylib ...</code></li>
+<li>Run the program: <code>./wakelni.exe</code></li>
+<li>Type <code>make</code> again without changing anything: it says <code>'wakelni.exe' is up to date</code>.</li>
+</ol>
+
+<h2>6. Where it appears in your code</h2>
+<p><code>Makefile</code> at the root of the Wakelni folder, next to <code>SPEC.md</code>. At each step that adds a <code>.c</code> file, its <code>.o</code> is added to <code>OBJ</code> and its <code>.h</code> to <code>HEADERS</code>.</p>
+</main></body></html>

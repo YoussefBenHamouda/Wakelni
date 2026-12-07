@@ -1,0 +1,160 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>raylib: mouse and keyboard</title>
+<style>
+body{font-family:Segoe UI,Arial,sans-serif;background:#F6F7F4;color:#1E2421;margin:0;line-height:1.55;font-size:18px}
+main{max-width:980px;margin:0 auto;padding:32px 24px 80px}
+h1{font-size:38px;margin:0 0 6px;color:#146146}
+h2{font-size:26px;margin:44px 0 10px;color:#146146;border-bottom:3px solid #D8F3E5;padding-bottom:4px}
+.sub{color:#626E68;font-size:19px;margin-bottom:24px}
+.box{background:#fff;border-radius:18px;padding:18px 22px;margin:16px 0;box-shadow:0 4px 18px rgba(0,0,0,.07)}
+.warn{background:#FDECEC;border-left:6px solid #D9383A}
+.tip{background:#D8F3E5;border-left:6px solid #1B7F5C}
+pre{background:#1E2421;color:#E8F2EC;border-radius:12px;padding:14px 18px;overflow-x:auto;font-size:16px;line-height:1.45}
+code{font-family:Consolas,monospace;background:#EEF1EE;border-radius:4px;padding:1px 5px;font-size:.92em}
+pre code{background:none;padding:0;color:inherit}
+.k{color:#7FD1AE}.c{color:#9AA8A1}.s{color:#F2B880}
+svg{display:block;margin:14px auto;max-width:100%;height:auto}
+svg text{font-family:Segoe UI,Arial,sans-serif}
+ol.steps li{margin:10px 0}
+table{border-collapse:collapse;margin:10px 0}td,th{border:1px solid #D5DBD7;padding:6px 12px;text-align:left}th{background:#D8F3E5}
+</style>
+</head><body><main>
+<h1>raylib: mouse and keyboard</h1>
+<div class="sub">Used for the first time at step 1, in the login screen's text boxes and buttons. Read <i>raylib.html</i> first.</div>
+
+<h2>1. Where is the mouse? Is it over the button?</h2>
+<p><code>GetMousePosition()</code> returns a <code>Vector2</code> (a struct with <code>.x</code> and <code>.y</code>). <code>CheckCollisionPointRec(point, rect)</code> answers "is this point inside this rectangle?" with 1 (yes) or 0 (no).</p>
+<svg viewBox="0 0 900 260" width="900">
+ <rect x="250" y="70" width="400" height="60" rx="30" fill="#1B7F5C"/>
+ <text x="450" y="107" text-anchor="middle" fill="#fff" font-size="19" font-weight="bold">Log in</text>
+ <path d="M500,100 l0,26 l7,-7 l6,13 l5,-2 l-6,-13 l10,0 z" fill="#fff" stroke="#1E2421" stroke-width="1.5"/>
+ <text x="520" y="160" font-size="15" fill="#1B7F5C" font-weight="bold">inside: answer 1</text>
+ <path d="M740,190 l0,26 l7,-7 l6,13 l5,-2 l-6,-13 l10,0 z" fill="#fff" stroke="#1E2421" stroke-width="1.5"/>
+ <text x="680" y="245" font-size="15" fill="#D9383A" font-weight="bold">outside: answer 0</text>
+ <text x="250" y="60" font-size="14" fill="#626E68">x from 250 to 650</text>
+ <text x="40" y="105" font-size="14" fill="#626E68">y from 70 to 130</text>
+ <text x="40" y="215" font-size="16">Inside means: x &gt;= rect.x  and  x &lt;= rect.x + width</text>
+ <text x="40" y="240" font-size="16">            and y &gt;= rect.y  and  y &lt;= rect.y + height</text>
+</svg>
+<p>raylib's answer has the type <code>bool</code>. It is only 0 or 1, so we put it in an <code>int</code>, as your lessons do (<code>int estFeuille(...)</code>).</p>
+<pre><code>Vector2 souris = GetMousePosition();
+<span class="k">int</span> survol = CheckCollisionPointRec(souris, bouton);   <span class="c">/* 1 or 0 */</span></code></pre>
+<p>We use <code>survol</code> to draw the button a little darker when the mouse is over it.</p>
+
+<h2>2. A click happens in ONE frame</h2>
+<p>The loop runs 60 times per second. A click lasts several frames. <code>IsMouseButtonPressed(MOUSE_BUTTON_LEFT)</code> is 1 <b>only in the first frame</b> of the click, so the action happens once.</p>
+<svg viewBox="0 0 900 200" width="900">
+ <text x="20" y="40" font-size="16" font-weight="bold">frames</text>
+ <g font-size="15" text-anchor="middle">
+ <rect x="120" y="20" width="90" height="34" fill="#fff" stroke="#626E68"/><text x="165" y="43">1</text>
+ <rect x="210" y="20" width="90" height="34" fill="#fff" stroke="#626E68"/><text x="255" y="43">2</text>
+ <rect x="300" y="20" width="90" height="34" fill="#D8F3E5" stroke="#626E68"/><text x="345" y="43">3</text>
+ <rect x="390" y="20" width="90" height="34" fill="#D8F3E5" stroke="#626E68"/><text x="435" y="43">4</text>
+ <rect x="480" y="20" width="90" height="34" fill="#D8F3E5" stroke="#626E68"/><text x="525" y="43">5</text>
+ <rect x="570" y="20" width="90" height="34" fill="#fff" stroke="#626E68"/><text x="615" y="43">6</text>
+ </g>
+ <text x="20" y="95" font-size="15">button held</text>
+ <g font-size="16" text-anchor="middle"><text x="165" y="95">0</text><text x="255" y="95">0</text><text x="345" y="95">1</text><text x="435" y="95">1</text><text x="525" y="95">1</text><text x="615" y="95">0</text></g>
+ <text x="20" y="140" font-size="15" font-weight="bold">Pressed</text>
+ <g font-size="16" text-anchor="middle"><text x="165" y="140">0</text><text x="255" y="140">0</text><text x="345" y="140" fill="#D9383A" font-weight="bold">1</text><text x="435" y="140">0</text><text x="525" y="140">0</text><text x="615" y="140">0</text></g>
+ <text x="345" y="180" text-anchor="middle" font-size="15" fill="#D9383A">the click is counted here only</text>
+</svg>
+<pre><code><span class="k">if</span> (survol &amp;&amp; IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+    <span class="c">/* the button was clicked */</span>
+}</code></pre>
+
+<h2>3. Typing letters into a text box</h2>
+<p>The text of a box is a normal string from lesson 2: a <code>char</code> array ending with <code>'\0'</code>. A box holds at most 30 characters, so the array has 31 cells.</p>
+<p>Each frame, <code>GetCharPressed()</code> gives the next letter typed since the last frame, or <b>0</b> when there is none. If you type fast, two letters can arrive in one frame, so we read in a <code>while</code> loop until we get 0.</p>
+<svg viewBox="0 0 900 300" width="900">
+ <text x="20" y="30" font-size="17" font-weight="bold">char texte[31];   before: "al"   strlen = 2</text>
+ <g font-size="18" text-anchor="middle">
+ <rect x="20" y="45" width="56" height="50" fill="#D8F3E5" stroke="#1B7F5C" stroke-width="2"/><text x="48" y="77">'a'</text>
+ <rect x="76" y="45" width="56" height="50" fill="#D8F3E5" stroke="#1B7F5C" stroke-width="2"/><text x="104" y="77">'l'</text>
+ <rect x="132" y="45" width="56" height="50" fill="#FDECEC" stroke="#D9383A" stroke-width="2"/><text x="160" y="77">'\0'</text>
+ <rect x="188" y="45" width="56" height="50" fill="#fff" stroke="#626E68"/><text x="216" y="77">?</text>
+ <rect x="244" y="45" width="56" height="50" fill="#fff" stroke="#626E68"/><text x="272" y="77">?</text>
+ <text x="330" y="77" fill="#626E68">...  31 cells</text>
+ </g>
+ <g font-size="13" fill="#626E68" text-anchor="middle"><text x="48" y="112">[0]</text><text x="104" y="112">[1]</text><text x="160" y="112">[2]</text><text x="216" y="112">[3]</text></g>
+ <text x="20" y="160" font-size="17" font-weight="bold">The user types 'i'   (GetCharPressed returns 105, the ASCII code of 'i')</text>
+ <g font-size="18" text-anchor="middle">
+ <rect x="20" y="175" width="56" height="50" fill="#D8F3E5" stroke="#1B7F5C" stroke-width="2"/><text x="48" y="207">'a'</text>
+ <rect x="76" y="175" width="56" height="50" fill="#D8F3E5" stroke="#1B7F5C" stroke-width="2"/><text x="104" y="207">'l'</text>
+ <rect x="132" y="175" width="56" height="50" fill="#FFF1E6" stroke="#E86F2C" stroke-width="3"/><text x="160" y="207">'i'</text>
+ <rect x="188" y="175" width="56" height="50" fill="#FDECEC" stroke="#D9383A" stroke-width="2"/><text x="216" y="207">'\0'</text>
+ <rect x="244" y="175" width="56" height="50" fill="#fff" stroke="#626E68"/><text x="272" y="207">?</text>
+ </g>
+ <text x="340" y="200" font-size="16">1. texte[2] = 'i';     (2 = old length)</text>
+ <text x="340" y="225" font-size="16">2. texte[3] = '\0';    the end moves one cell</text>
+ <text x="20" y="270" font-size="16">Backspace does the opposite: texte[strlen(texte) - 1] = '\0';  (only if the length is &gt; 0)</text>
+</svg>
+<pre><code><span class="k">int</span> c = GetCharPressed();
+<span class="k">while</span> (c != 0) {
+    <span class="k">int</span> n = strlen(texte);
+    <span class="k">int</span> permis = c &gt; 32 &amp;&amp; c &lt;= 126;     <span class="c">/* normal ASCII letters, space (32) apart */</span>
+    <span class="k">if</span> (c == <span class="s">' '</span> &amp;&amp; espacesPermis)          <span class="c">/* 0 for the username, 1 for the others */</span>
+        permis = 1;
+    <span class="k">if</span> (permis &amp;&amp; n &lt; TAILLE_TEXTE_MAX) {   <span class="c">/* TAILLE_TEXTE_MAX is 30 */</span>
+        texte[n] = c;
+        texte[n + 1] = <span class="s">'\0'</span>;
+    }
+    c = GetCharPressed();
+}
+<span class="k">if</span> (IsKeyPressed(KEY_BACKSPACE) &amp;&amp; strlen(texte) &gt; 0)
+    texte[strlen(texte) - 1] = <span class="s">'\0'</span>;</code></pre>
+<div class="box tip">Why only 32 to 126? The Inter font is loaded with the normal ASCII letters only. An accented letter like é would show as a square, so we ignore it.</div>
+
+<h3>Text longer than the box</h3>
+<p>30 wide letters like <code>W</code> do not fit in the 336 px box. So we show only the <b>end</b> of the text: we skip letters from the left until the rest fits. <code>&amp;affiche[debut]</code> is the address of cell <code>debut</code> (pointers lesson): the string seen from there starts later, and still ends at the same <code>' '</code>.</p>
+<svg viewBox="0 0 900 150" width="900">
+ <rect x="20" y="20" width="600" height="44" rx="10" fill="#F6F7F4" stroke="#626E68"/>
+ <text x="36" y="49" font-size="20" fill="#B0B8B4">W W W</text>
+ <text x="110" y="49" font-size="20">W W W W W W W W W W W W W W W W W W W|</text>
+ <line x1="100" y1="10" x2="100" y2="74" stroke="#E86F2C" stroke-width="3"/>
+ <text x="36" y="100" font-size="15" fill="#E86F2C">skipped (debut = 3)</text>
+ <text x="110" y="125" font-size="15">drawn from &amp;affiche[3]: the end, with the cursor, stays visible</text>
+</svg>
+<pre><code><span class="k">float</span> largeurMax = r.width - 32;          <span class="c">/* 16 px of margin on each side */</span>
+<span class="k">int</span> debut = 0;
+<span class="k">while</span> (MeasureTextEx(police, &amp;affiche[debut], police.baseSize, 0).x &gt; largeurMax)
+    debut++;
+dessinerTexte(police, &amp;affiche[debut], x, y, COULEUR_TEXTE);</code></pre>
+<p>The full text is still kept in the array: only the drawing changes.</p>
+
+<h2>4. Which box is active? Click, Tab and Enter</h2>
+<p>Only one box receives the letters: the <b>active</b> one. An <code>int champActif</code> remembers its number (0 = username, 1 = password).</p>
+<svg viewBox="0 0 900 230" width="900">
+ <defs><marker id="d" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 z" fill="#146146"/></marker></defs>
+ <text x="40" y="35" font-size="15" fill="#626E68">Username (0)</text>
+ <rect x="40" y="45" width="300" height="46" rx="12" fill="#F6F7F4" stroke="#1B7F5C" stroke-width="3"/>
+ <text x="58" y="75" font-size="17">ali|</text>
+ <text x="40" y="130" font-size="15" fill="#626E68">Password (1)</text>
+ <rect x="40" y="140" width="300" height="46" rx="12" fill="#F6F7F4"/>
+ <text x="58" y="170" font-size="17">******</text>
+ <path d="M350,70 C420,70 420,160 352,160" fill="none" stroke="#146146" stroke-width="3" marker-end="url(#d)"/>
+ <text x="430" y="105" font-size="16" font-weight="bold">Tab</text>
+ <text x="430" y="128" font-size="15">champActif = (champActif + 1) % 2;</text>
+ <text x="430" y="160" font-size="16" font-weight="bold">Click on a box</text>
+ <text x="430" y="183" font-size="15">champActif = number of that box</text>
+ <text x="430" y="215" font-size="16"><tspan font-weight="bold">Enter</tspan>: submit (the login itself comes at step 2)</text>
+</svg>
+<p>The active box has a green border and a <code>|</code> cursor after the text. The <code>%</code> (modulo, lesson 1) makes Tab go back to the first box after the last.</p>
+<p><b>Hidden password:</b> the array keeps the real letters, but we draw a string of the same length made of <code>*</code>. "secret" (6 letters) is shown <code>******</code>.</p>
+
+<h2>5. Step by step: one frame of the login screen</h2>
+<ol class="steps">
+<li>Read the mouse position.</li>
+<li>If the left button was just pressed: if it is over a box, that box becomes active; if it is over a button, remember the click.</li>
+<li>If Tab was pressed: move to the next box.</li>
+<li>Read the typed letters with <code>GetCharPressed</code> and add them to the active box. Handle Backspace.</li>
+<li>Draw everything: green half, card, boxes (active one with a green border), buttons (darker when the mouse is over them).</li>
+</ol>
+<div class="box">At step 1 the buttons and Enter only react visually. Logging in and creating an account come at step 2.</div>
+
+<h2>6. Where it appears in your code (step 1)</h2>
+<table>
+<tr><th>File</th><th>What it does</th></tr>
+<tr><td><code>src/ui.c</code></td><td><code>dessinerBouton</code> (darker when the mouse is over it), <code>saisirTexte</code> (letters and Backspace), <code>dessinerZoneTexte</code> (normal or hidden with <code>*</code>, green border when active).</td></tr>
+<tr><td><code>src/connexion.c</code></td><td>The two text boxes, <code>champActif</code> (-1 = no box yet), Tab, and the two buttons. Clicking a button does something only from step 2.</td></tr>
+</table>
+</main></body></html>

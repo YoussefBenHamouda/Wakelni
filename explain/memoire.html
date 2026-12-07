@@ -1,0 +1,81 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Memory check: make memoire</title>
+<style>
+body{font-family:Segoe UI,Arial,sans-serif;background:#F6F7F4;color:#1E2421;margin:0;line-height:1.55;font-size:18px}
+main{max-width:980px;margin:0 auto;padding:32px 24px 80px}
+h1{font-size:38px;margin:0 0 6px;color:#146146}
+h2{font-size:26px;margin:44px 0 10px;color:#146146;border-bottom:3px solid #D8F3E5;padding-bottom:4px}
+.sub{color:#626E68;font-size:19px;margin-bottom:24px}
+.box{background:#fff;border-radius:18px;padding:18px 22px;margin:16px 0;box-shadow:0 4px 18px rgba(0,0,0,.07)}
+.warn{background:#FDECEC;border-left:6px solid #D9383A}
+.tip{background:#D8F3E5;border-left:6px solid #1B7F5C}
+pre{background:#1E2421;color:#E8F2EC;border-radius:12px;padding:14px 18px;overflow-x:auto;font-size:16px;line-height:1.45}
+code{font-family:Consolas,monospace;background:#EEF1EE;border-radius:4px;padding:1px 5px;font-size:.92em}
+pre code{background:none;padding:0;color:inherit}
+.k{color:#7FD1AE}.c{color:#9AA8A1}.s{color:#F2B880}
+svg{display:block;margin:14px auto;max-width:100%;height:auto}
+svg text{font-family:Segoe UI,Arial,sans-serif}
+ol.steps li{margin:10px 0}
+table{border-collapse:collapse;margin:10px 0}td,th{border:1px solid #D5DBD7;padding:6px 12px;text-align:left}th{background:#D8F3E5}
+</style>
+</head><body><main>
+<h1>Memory check: make memoire</h1>
+<div class="sub">Added after step 7. Dr. Memory crashes on this Windows, so we count our own <code>malloc</code> and <code>free</code>.</div>
+
+<h2>1. The idea</h2>
+<p>Every <code>malloc</code> must have its <code>free</code>. If we count both while the app runs, the two numbers must be equal when it closes. A difference = blocks never freed (a "leak").</p>
+<svg viewBox="0 0 900 200" width="900">
+ <rect x="60" y="40" width="300" height="110" rx="18" fill="#D8F3E5"/>
+ <text x="210" y="80" text-anchor="middle" font-size="18" font-weight="bold" fill="#146146">nbAllocations</text>
+ <text x="210" y="120" text-anchor="middle" font-size="34" font-weight="bold">36</text>
+ <rect x="540" y="40" width="300" height="110" rx="18" fill="#D8F3E5"/>
+ <text x="690" y="80" text-anchor="middle" font-size="18" font-weight="bold" fill="#146146">nbLiberations</text>
+ <text x="690" y="120" text-anchor="middle" font-size="34" font-weight="bold">36</text>
+ <text x="450" y="105" text-anchor="middle" font-size="30" font-weight="bold">=</text>
+ <text x="450" y="185" text-anchor="middle" font-size="17">36 - 36 = 0 blocks not freed: no leak</text>
+</svg>
+
+<h2>2. Replacing malloc without touching the code: a macro with a parameter</h2>
+<p>You know <code>#define NB_PALIERS 3</code>: before compiling, the preprocessor replaces the word by 3. A <code>#define</code> can also take a parameter, like a function:</p>
+<pre><code><span class="k">#define</span> malloc(taille) allouerCompte(taille)
+<span class="k">#define</span> free(p) libererCompte(p)</code></pre>
+<svg viewBox="0 0 900 140" width="900">
+ <rect x="30" y="40" width="370" height="56" rx="10" fill="#fff" stroke="#626E68"/>
+ <text x="215" y="74" text-anchor="middle" font-size="16" font-family="Consolas,monospace">malloc(sizeof(TypeCelluleProduit))</text>
+ <path d="M405,68 L490,68" stroke="#1B7F5C" stroke-width="3" marker-end="url(#f)"/>
+ <text x="447" y="58" text-anchor="middle" font-size="13">preprocessor</text>
+ <rect x="495" y="40" width="380" height="56" rx="10" fill="#D8F3E5"/>
+ <text x="685" y="74" text-anchor="middle" font-size="15" font-family="Consolas,monospace">allouerCompte(sizeof(TypeCelluleProduit))</text>
+ <defs><marker id="f" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1E2421"/></marker></defs>
+</svg>
+<p>These two lines are in <code>src/memoire.h</code>. No <code>.c</code> file includes it. Instead, the Makefile gives gcc the option <code>-include src/memoire.h</code>: "read this file first, as if it were written at the top of every <code>.c</code>". So the normal app (<code>make</code>) never sees it; only <code>make memoire</code> does.</p>
+
+<h2>3. The counter</h2>
+<pre><code><span class="k">void</span> *allouerCompte(size_t taille)
+{
+    <span class="k">if</span> (nbAllocations == 0)
+        atexit(afficherBilanMemoire);
+    <span class="k">void</span> *p = malloc(taille);   <span class="c">/* the real malloc */</span>
+    <span class="k">if</span> (p != NULL)
+        nbAllocations++;
+    <span class="k">return</span> p;
+}</code></pre>
+<ul>
+<li><code>size_t</code>: the type of a size in bytes (what <code>sizeof</code> gives). It is a whole number that cannot be negative.</li>
+<li><code>src/memoire.c</code> is compiled <b>without</b> <code>-include</code>, so inside it <code>malloc</code> is the real one. Otherwise <code>allouerCompte</code> would call itself forever.</li>
+<li><code>atexit(f)</code> (<code>stdlib.h</code>): "when the program ends with <code>return</code> from <code>main</code>, call <code>f</code>". We register it at the first <code>malloc</code>, and <code>afficherBilanMemoire</code> prints the two numbers at the very end, after all the <code>liberer...</code> calls of <code>main</code>.</li>
+</ul>
+
+<h2>4. How to use it, step by step</h2>
+<ol class="steps">
+<li>In the MSYS2 UCRT64 terminal, in the project folder: <code>mingw32-make memoire</code>. It builds <code>wakelni-memoire.exe</code> (the <code>.m.o</code> files in <code>src/</code> are its object files).</li>
+<li>Run <code>./wakelni-memoire.exe</code> from that terminal.</li>
+<li>Use the app: log in, browse, add to cart, reserve, cancel, add and delete products, log out...</li>
+<li>Close the window normally (the cross). Do not close the terminal first.</li>
+<li>The last line of the terminal says, for example: <code>Memoire : 812 malloc, 812 free, 0 blocs non liberes</code>. 0 = good.</li>
+</ol>
+
+<div class="box warn">What it does <b>not</b> see: memory taken inside raylib (fonts, window), and errors like writing after the end of an array. It only checks that each of <i>our</i> blocks is given back.</div>
+
+<h2>5. In your code</h2>
+<p><code>src/memoire.h</code>, <code>src/memoire.c</code>, and the <code>memoire</code> part of the <code>Makefile</code>. Nothing else changes: the normal <code>wakelni.exe</code> is built exactly as before.</p>
+</main></body></html>

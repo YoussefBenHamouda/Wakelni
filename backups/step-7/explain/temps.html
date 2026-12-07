@@ -1,0 +1,79 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Time and dates (time.h)</title>
+<style>
+body{font-family:Segoe UI,Arial,sans-serif;background:#F6F7F4;color:#1E2421;margin:0;line-height:1.55;font-size:18px}
+main{max-width:980px;margin:0 auto;padding:32px 24px 80px}
+h1{font-size:38px;margin:0 0 6px;color:#146146}
+h2{font-size:26px;margin:44px 0 10px;color:#146146;border-bottom:3px solid #D8F3E5;padding-bottom:4px}
+.sub{color:#626E68;font-size:19px;margin-bottom:24px}
+.box{background:#fff;border-radius:18px;padding:18px 22px;margin:16px 0;box-shadow:0 4px 18px rgba(0,0,0,.07)}
+.warn{background:#FDECEC;border-left:6px solid #D9383A}
+.tip{background:#D8F3E5;border-left:6px solid #1B7F5C}
+pre{background:#1E2421;color:#E8F2EC;border-radius:12px;padding:14px 18px;overflow-x:auto;font-size:16px;line-height:1.45}
+code{font-family:Consolas,monospace;background:#EEF1EE;border-radius:4px;padding:1px 5px;font-size:.92em}
+pre code{background:none;padding:0;color:inherit}
+.k{color:#7FD1AE}.c{color:#9AA8A1}.s{color:#F2B880}
+svg{display:block;margin:14px auto;max-width:100%;height:auto}
+svg text{font-family:Segoe UI,Arial,sans-serif}
+ol.steps li{margin:10px 0}
+table{border-collapse:collapse;margin:10px 0}td,th{border:1px solid #D5DBD7;padding:6px 12px;text-align:left}th{background:#D8F3E5}
+</style>
+</head><body><main>
+<h1>Time and dates: time.h</h1>
+<div class="sub">Used for the first time at step 3: expiry date of a product, "N h left", "Expired".</div>
+
+<h2>1. time_t: a date is one big number</h2>
+<p>For the computer, a moment is the number of <b>seconds since 1 January 1970</b>. Its type is <code>time_t</code> (8 bytes, like a very big <code>int</code>). <code>time(NULL)</code> gives "now".</p>
+<svg viewBox="0 0 900 190" width="900">
+ <line x1="40" y1="90" x2="860" y2="90" stroke="#1E2421" stroke-width="3"/>
+ <circle cx="60" cy="90" r="8" fill="#626E68"/><text x="60" y="130" text-anchor="middle" font-size="14">1 Jan 1970 = 0</text>
+ <circle cx="520" cy="90" r="10" fill="#1B7F5C"/><text x="520" y="60" text-anchor="middle" font-size="15" font-weight="bold" fill="#1B7F5C">now = time(NULL)</text>
+ <circle cx="760" cy="90" r="10" fill="#E86F2C"/><text x="760" y="60" text-anchor="middle" font-size="15" font-weight="bold" fill="#E86F2C">expiration</text>
+ <path d="M520,110 L760,110" stroke="#E86F2C" stroke-width="3"/>
+ <text x="640" y="140" text-anchor="middle" font-size="15">expiration - now = seconds left</text>
+ <text x="640" y="165" text-anchor="middle" font-size="14" fill="#626E68">9000 s = 2 h 30 min</text>
+</svg>
+<p>Comparing two dates is comparing two numbers: <code>if (p-&gt;expiration &lt;= time(NULL))</code> means "already expired".</p>
+
+<h2>2. struct tm: a date cut into pieces</h2>
+<p>People write <code>25/12/2026 18:30</code>. <code>time.h</code> gives a struct with one field per piece. Watch out for two traps:</p>
+<table>
+<tr><th>Field</th><th>Meaning</th><th>For 25/12/2026 18:30</th></tr>
+<tr><td><code>tm_mday</code></td><td>day 1..31</td><td>25</td></tr>
+<tr><td><code>tm_mon</code></td><td><b>month 0..11</b> (January = 0)</td><td>11</td></tr>
+<tr><td><code>tm_year</code></td><td><b>years since 1900</b></td><td>126</td></tr>
+<tr><td><code>tm_hour</code>, <code>tm_min</code>, <code>tm_sec</code></td><td>time</td><td>18, 30, 0</td></tr>
+<tr><td><code>tm_isdst</code></td><td>summer time? -1 = "find it yourself"</td><td>-1</td></tr>
+</table>
+
+<h2>3. The two conversions</h2>
+<svg viewBox="0 0 900 170" width="900">
+ <rect x="40" y="50" width="260" height="70" rx="14" fill="#D8F3E5"/><text x="170" y="80" text-anchor="middle" font-size="16" font-weight="bold">struct tm</text><text x="170" y="104" text-anchor="middle" font-size="14">day, month, year...</text>
+ <rect x="600" y="50" width="260" height="70" rx="14" fill="#fff" stroke="#1E2421"/><text x="730" y="80" text-anchor="middle" font-size="16" font-weight="bold">time_t</text><text x="730" y="104" text-anchor="middle" font-size="14">seconds</text>
+ <path d="M300,70 L595,70" stroke="#1B7F5C" stroke-width="3" marker-end="url(#f)"/><text x="450" y="60" text-anchor="middle" font-size="15">mktime(&amp;t)</text>
+ <path d="M600,105 L305,105" stroke="#E86F2C" stroke-width="3" marker-end="url(#f)"/><text x="450" y="135" text-anchor="middle" font-size="15">localtime(&amp;date)</text>
+ <defs><marker id="f" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1E2421"/></marker></defs>
+</svg>
+<ul>
+<li><code>mktime</code> is used when the seller saves the form (text boxes to <code>time_t</code>). It returns -1 if it cannot.</li>
+<li><code>localtime</code> is used when the seller clicks "Edit" (<code>time_t</code> back to the text boxes). It returns a pointer to a struct that <code>time.h</code> keeps for you: read it right away, do not <code>free</code> it.</li>
+</ul>
+
+<h2>4. Step by step: "25/12/2026" and "18:30"</h2>
+<ol class="steps">
+<li><code>verifierDate</code>: length 10? <code>/</code> at positions 2 and 5? Then digits: day 25, month 12, year 2026.</li>
+<li>Possible? Month 1..12, day 1..<code>joursDansMois</code> (29 in February of a leap year). "31/04/2027" is refused: April has 30 days.</li>
+<li><code>verifierHeure</code>: 18 &lt;= 23 and 30 &lt;= 59: correct.</li>
+<li><code>creerDate</code> fills a <code>struct tm</code> and calls <code>mktime</code>: we get a <code>time_t</code>.</li>
+<li>Compared with <code>time(NULL)</code>: it must be later, else "Must be in the future."</li>
+</ol>
+
+<h2>5. "N h left"</h2>
+<pre><code>time_t secondes = expiration - maintenant;
+<span class="k">if</span> (secondes &lt;= 0)    <span class="k">return</span> <span class="s">"Expired"</span>;
+<span class="k">if</span> (secondes &lt; 3600) <span class="k">return</span> TextFormat(<span class="s">"%d min left"</span>, (<span class="k">int</span>)(secondes / 60));
+<span class="k">return</span> TextFormat(<span class="s">"%d h left"</span>, (<span class="k">int</span>)(secondes / 3600));</code></pre>
+<p>Integer division rounds down: 9000 / 3600 = 2, so 2 h 30 shows "2 h left".</p>
+
+<h2>6. In your code</h2>
+<p><code>src/dates.c</code> (<code>verifierDate</code>, <code>verifierHeure</code>, <code>creerDate</code>, <code>ecrireDate</code>, <code>texteTempsRestant</code>), used by <code>src/formulaire.c</code> and <code>src/stock.c</code>. Later: the price rule (step 4), the buyer cards (step 5) and the reservation expiry (step 6).</p>
+</main></body></html>

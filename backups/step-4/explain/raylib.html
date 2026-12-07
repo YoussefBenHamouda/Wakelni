@@ -1,0 +1,203 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>raylib: window, drawing, fonts</title>
+<style>
+body{font-family:Segoe UI,Arial,sans-serif;background:#F6F7F4;color:#1E2421;margin:0;line-height:1.55;font-size:18px}
+main{max-width:980px;margin:0 auto;padding:32px 24px 80px}
+h1{font-size:38px;margin:0 0 6px;color:#146146}
+h2{font-size:26px;margin:44px 0 10px;color:#146146;border-bottom:3px solid #D8F3E5;padding-bottom:4px}
+.sub{color:#626E68;font-size:19px;margin-bottom:24px}
+.box{background:#fff;border-radius:18px;padding:18px 22px;margin:16px 0;box-shadow:0 4px 18px rgba(0,0,0,.07)}
+.warn{background:#FDECEC;border-left:6px solid #D9383A}
+.tip{background:#D8F3E5;border-left:6px solid #1B7F5C}
+pre{background:#1E2421;color:#E8F2EC;border-radius:12px;padding:14px 18px;overflow-x:auto;font-size:16px;line-height:1.45}
+code{font-family:Consolas,monospace;background:#EEF1EE;border-radius:4px;padding:1px 5px;font-size:.92em}
+pre code{background:none;padding:0;color:inherit}
+.k{color:#7FD1AE}.c{color:#9AA8A1}.s{color:#F2B880}
+svg{display:block;margin:14px auto;max-width:100%;height:auto}
+svg text{font-family:Segoe UI,Arial,sans-serif}
+ol.steps li{margin:10px 0}
+table{border-collapse:collapse;margin:10px 0}td,th{border:1px solid #D5DBD7;padding:6px 12px;text-align:left}th{background:#D8F3E5}
+</style>
+</head><body><main>
+<h1>raylib: a window, drawing and fonts</h1>
+<div class="sub">Used for the first time at step 1 (window and login screen). Outside your lessons, allowed by CLAUDE.md.</div>
+
+<h2>1. What raylib is</h2>
+<p>Your lessons print text in the console with <code>printf</code>. raylib is a <b>library</b>: a set of ready-made C functions, like <code>&lt;string.h&gt;</code>, but for opening a window and drawing in it. We write <code>#include "raylib.h"</code> and the Makefile links the library (see <i>makefile.html</i>).</p>
+<p>raylib only gives simple pieces: rectangles, text, the mouse, the keyboard. It has <b>no ready-made buttons</b>. We build our own buttons and text boxes in <code>ui.c</code>.</p>
+
+<h2>2. The main loop: redraw everything, 60 times per second</h2>
+<p>A console program runs top to bottom and stops. A window program runs a <b>loop</b>. Each turn of the loop is called a <b>frame</b>. In each frame we read the mouse and keyboard, then we <b>draw the whole screen again</b>, starting from an empty background.</p>
+<svg viewBox="0 0 900 330" width="900">
+ <defs><marker id="a" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 z" fill="#146146"/></marker></defs>
+ <rect x="20" y="20" width="200" height="70" rx="16" fill="#D8F3E5" stroke="#1B7F5C" stroke-width="2"/>
+ <text x="120" y="50" text-anchor="middle" font-size="18" font-weight="bold">InitWindow</text>
+ <text x="120" y="74" text-anchor="middle" font-size="15">open the window once</text>
+ <line x1="220" y1="55" x2="300" y2="55" stroke="#146146" stroke-width="3" marker-end="url(#a)"/>
+ <circle cx="520" cy="165" r="135" fill="none" stroke="#1B7F5C" stroke-width="3" stroke-dasharray="8 6"/>
+ <rect x="410" y="20" width="220" height="60" rx="14" fill="#fff" stroke="#1B7F5C" stroke-width="2"/>
+ <text x="520" y="45" text-anchor="middle" font-size="17" font-weight="bold">1. read mouse / keys</text>
+ <text x="520" y="67" text-anchor="middle" font-size="14">where is the mouse? click?</text>
+ <rect x="590" y="140" width="250" height="60" rx="14" fill="#fff" stroke="#1B7F5C" stroke-width="2"/>
+ <text x="715" y="165" text-anchor="middle" font-size="17" font-weight="bold">2. BeginDrawing</text>
+ <text x="715" y="187" text-anchor="middle" font-size="14">ClearBackground + draw all</text>
+ <rect x="410" y="250" width="220" height="60" rx="14" fill="#fff" stroke="#1B7F5C" stroke-width="2"/>
+ <text x="520" y="275" text-anchor="middle" font-size="17" font-weight="bold">3. EndDrawing</text>
+ <text x="520" y="297" text-anchor="middle" font-size="14">show it, wait 1/60 s</text>
+ <text x="520" y="160" text-anchor="middle" font-size="20" font-weight="bold" fill="#146146">1 frame</text>
+ <text x="520" y="185" text-anchor="middle" font-size="15" fill="#626E68">60 per second</text>
+ <rect x="20" y="240" width="220" height="70" rx="16" fill="#FDECEC" stroke="#D9383A" stroke-width="2"/>
+ <text x="130" y="270" text-anchor="middle" font-size="16" font-weight="bold">window closed?</text>
+ <text x="130" y="294" text-anchor="middle" font-size="15">leave loop, CloseWindow</text>
+ <line x1="390" y1="280" x2="250" y2="280" stroke="#D9383A" stroke-width="3" marker-end="url(#a)"/>
+</svg>
+<pre><code><span class="k">#include</span> <span class="s">"raylib.h"</span>
+
+<span class="k">int</span> main()
+{
+    InitWindow(1280, 720, <span class="s">"Wakelni"</span>);   <span class="c">/* width, height, title */</span>
+    SetTargetFPS(60);                      <span class="c">/* 60 frames per second */</span>
+
+    <span class="k">while</span> (!WindowShouldClose()) {         <span class="c">/* until the user closes it */</span>
+        BeginDrawing();
+        ClearBackground(fond);             <span class="c">/* erase everything */</span>
+        <span class="c">/* draw the whole screen here */</span>
+        EndDrawing();
+    }
+
+    CloseWindow();
+    <span class="k">return</span> 0;
+}</code></pre>
+<div class="box tip">Nothing stays on the screen by itself. If a frame forgets to draw the button, the button disappears. So every drawing function is called <b>at every frame</b>.</div>
+
+<h2>3. Screen coordinates: y goes DOWN</h2>
+<p>A point on the screen is (x, y) in pixels. In maths, y goes up. On a screen, <b>(0, 0) is the top-left corner and y goes down</b>.</p>
+<svg viewBox="0 0 900 470" width="900">
+ <defs><marker id="b" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 z" fill="#1E2421"/></marker></defs>
+ <rect x="60" y="40" width="768" height="432" fill="#F6F7F4" stroke="#1E2421" stroke-width="2"/>
+ <rect x="60" y="40" width="384" height="432" fill="#146146"/>
+ <text x="90" y="150" fill="#fff" font-size="16" font-weight="bold">Wakelni</text>
+ <text x="90" y="200" fill="#fff" font-size="26" font-weight="bold">Good food,</text>
+ <rect x="535" y="140" width="250" height="250" rx="14" fill="#fff" stroke="#1B7F5C" stroke-width="3"/>
+ <text x="660" y="270" text-anchor="middle" font-size="17">login card</text>
+ <circle cx="535" cy="140" r="7" fill="#E86F2C"/>
+ <text x="545" y="130" font-size="15" fill="#E86F2C" font-weight="bold">(x = 760, y = 160)</text>
+ <line x1="535" y1="405" x2="785" y2="405" stroke="#E86F2C" stroke-width="2"/>
+ <text x="660" y="425" text-anchor="middle" font-size="15" fill="#E86F2C">width = 400</text>
+ <line x1="800" y1="140" x2="800" y2="390" stroke="#E86F2C" stroke-width="2"/>
+ <text x="808" y="270" font-size="15" fill="#E86F2C">height</text>
+ <circle cx="60" cy="40" r="7" fill="#D9383A"/>
+ <text x="20" y="28" font-size="16" fill="#D9383A" font-weight="bold">(0, 0)</text>
+ <line x1="60" y1="20" x2="200" y2="20" stroke="#1E2421" stroke-width="2" marker-end="url(#b)"/>
+ <text x="210" y="25" font-size="16">x grows to the right</text>
+ <line x1="30" y1="60" x2="30" y2="200" stroke="#1E2421" stroke-width="2" marker-end="url(#b)"/>
+ <text x="10" y="225" font-size="16">y grows</text><text x="10" y="245" font-size="16">down</text>
+ <text x="444" y="465" text-anchor="middle" font-size="14" fill="#fff">x = 640</text>
+ <text x="828" y="490" text-anchor="end" font-size="15">(1280, 720) bottom-right</text>
+</svg>
+<p>The picture <code>design/Log in.png</code> is 2560 x 1440: exactly twice our window. So any position measured on the image is <b>divided by 2</b>. Example: the green half ends at x = 1280 on the image, so at x = 640 in the window.</p>
+
+<h2>4. Two raylib structs: Rectangle and Color</h2>
+<p>raylib uses structs like your lesson 4 (<code>struct point</code>). We use them with the dot <code>.</code>, as in the lessons.</p>
+<svg viewBox="0 0 900 230" width="900">
+ <text x="20" y="30" font-size="18" font-weight="bold">Rectangle carte;</text>
+ <g font-size="16">
+ <rect x="20" y="45" width="100" height="50" fill="#D8F3E5" stroke="#1B7F5C" stroke-width="2"/><text x="70" y="77" text-anchor="middle">760</text><text x="70" y="115" text-anchor="middle" fill="#626E68">.x</text>
+ <rect x="120" y="45" width="100" height="50" fill="#D8F3E5" stroke="#1B7F5C" stroke-width="2"/><text x="170" y="77" text-anchor="middle">160</text><text x="170" y="115" text-anchor="middle" fill="#626E68">.y</text>
+ <rect x="220" y="45" width="100" height="50" fill="#D8F3E5" stroke="#1B7F5C" stroke-width="2"/><text x="270" y="77" text-anchor="middle">400</text><text x="270" y="115" text-anchor="middle" fill="#626E68">.width</text>
+ <rect x="320" y="45" width="100" height="50" fill="#D8F3E5" stroke="#1B7F5C" stroke-width="2"/><text x="370" y="77" text-anchor="middle">400</text><text x="370" y="115" text-anchor="middle" fill="#626E68">.height</text>
+ </g>
+ <text x="480" y="30" font-size="18" font-weight="bold">Color vert;   (#1B7F5C)</text>
+ <g font-size="16">
+ <rect x="480" y="45" width="90" height="50" fill="#FFE3E3" stroke="#D9383A" stroke-width="2"/><text x="525" y="77" text-anchor="middle">27</text><text x="525" y="115" text-anchor="middle" fill="#626E68">.r (1B)</text>
+ <rect x="570" y="45" width="90" height="50" fill="#E1F5E6" stroke="#1B7F5C" stroke-width="2"/><text x="615" y="77" text-anchor="middle">127</text><text x="615" y="115" text-anchor="middle" fill="#626E68">.g (7F)</text>
+ <rect x="660" y="45" width="90" height="50" fill="#E3ECFF" stroke="#3060C0" stroke-width="2"/><text x="705" y="77" text-anchor="middle">92</text><text x="705" y="115" text-anchor="middle" fill="#626E68">.b (5C)</text>
+ <rect x="750" y="45" width="90" height="50" fill="#eee" stroke="#626E68" stroke-width="2"/><text x="795" y="77" text-anchor="middle">255</text><text x="795" y="115" text-anchor="middle" fill="#626E68">.a opacity</text>
+ </g>
+ <rect x="480" y="140" width="360" height="60" rx="30" fill="#1B7F5C"/>
+ <text x="660" y="177" text-anchor="middle" fill="#fff" font-size="18" font-weight="bold">this is {27, 127, 92, 255}</text>
+ <text x="20" y="170" font-size="16">The colors in SPEC are hexadecimal.</text>
+ <text x="20" y="195" font-size="16">1B = 1x16 + 11 = 27.  7F = 7x16 + 15 = 127.</text>
+</svg>
+<pre><code>Rectangle carte = {760, 160, 400, 400};   <span class="c">/* x, y, width, height */</span>
+Color vert = {27, 127, 92, 255};           <span class="c">/* r, g, b, a */</span>
+DrawRectangleRec(carte, vert);</code></pre>
+<p>In <code>ui.h</code> the SPEC colors are written once with <code>#define</code>, the same way raylib writes its own colors (<code>WHITE</code>). <code>(Color){ ... }</code> means "a Color made of these 4 numbers", usable anywhere a Color is expected:</p>
+<pre><code><span class="k">#define</span> COULEUR_VERT (Color){ 27, 127, 92, 255 }
+DrawRectangleRec(carte, COULEUR_VERT);</code></pre>
+<p><code>a</code> (alpha) is the opacity: 255 = solid, 0 = invisible. We use small values to draw shadows.</p>
+
+<h2>5. Rounded corners and the soft shadow</h2>
+<p><code>DrawRectangleRounded(rect, roundness, segments, color)</code> does not take the radius in pixels. It takes a <b>ratio</b> from 0 to 1: the radius divided by half of the smaller side.</p>
+<svg viewBox="0 0 900 250" width="900">
+ <rect x="40" y="30" width="300" height="160" rx="20" fill="#fff" stroke="#1B7F5C" stroke-width="3"/>
+ <path d="M40,50 A20,20 0 0 1 60,30" fill="none" stroke="#E86F2C" stroke-width="5"/>
+ <text x="70" y="70" font-size="16" fill="#E86F2C">radius 20 px</text>
+ <line x1="350" y1="30" x2="350" y2="190" stroke="#626E68" stroke-width="2"/><text x="358" y="115" font-size="15" fill="#626E68">smaller side 160</text>
+ <text x="40" y="225" font-size="17">roundness = 20 / (160 / 2) = 0.25</text>
+ <rect x="560" y="44" width="300" height="160" rx="20" fill="rgba(0,0,0,0.04)"/>
+ <rect x="556" y="40" width="300" height="160" rx="20" fill="rgba(0,0,0,0.04)"/>
+ <rect x="552" y="36" width="300" height="160" rx="20" fill="rgba(0,0,0,0.05)"/>
+ <rect x="548" y="30" width="300" height="160" rx="20" fill="#fff"/>
+ <text x="698" y="115" text-anchor="middle" font-size="16">white card on top</text>
+ <text x="698" y="225" text-anchor="middle" font-size="16">3 almost transparent copies below = shadow</text>
+</svg>
+<p>raylib cannot blur. So the "soft shadow" is 3 copies of the card, a few pixels lower and bigger, in black with alpha around 10, drawn <b>before</b> the white card. A helper in <code>ui.c</code> computes the ratio, so the rest of the code just says "radius 20".</p>
+<p>A pill button (40 px high) is a rounded rectangle with <code>roundness = 1</code>: the radius is half the height.</p>
+
+<h2>6. Fonts: loading Inter and drawing text</h2>
+<p>The Inter <code>.ttf</code> file must be <b>loaded</b> once, at a given size, before the loop. raylib turns the letters into a picture kept by the graphics card. That memory is given back with <code>UnloadFont</code> at the end, like <code>free</code> after <code>malloc</code>.</p>
+<svg viewBox="0 0 900 220" width="900">
+ <defs><marker id="c" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 z" fill="#146146"/></marker></defs>
+ <rect x="20" y="60" width="200" height="80" rx="12" fill="#fff" stroke="#626E68" stroke-width="2"/>
+ <text x="120" y="95" text-anchor="middle" font-size="16">Inter-Bold.ttf</text><text x="120" y="120" text-anchor="middle" font-size="14" fill="#626E68">file on disk</text>
+ <line x1="220" y1="100" x2="330" y2="100" stroke="#146146" stroke-width="3" marker-end="url(#c)"/>
+ <text x="275" y="88" text-anchor="middle" font-size="13">LoadFontEx</text>
+ <rect x="340" y="40" width="260" height="120" rx="12" fill="#D8F3E5" stroke="#1B7F5C" stroke-width="2"/>
+ <text x="470" y="70" text-anchor="middle" font-size="16" font-weight="bold">Font titre;   (a struct)</text>
+ <text x="470" y="100" text-anchor="middle" font-size="22" font-weight="bold">A B C a b c 1 2 3</text>
+ <text x="470" y="130" text-anchor="middle" font-size="14">all letters drawn at size 34</text>
+ <line x1="600" y1="100" x2="700" y2="100" stroke="#146146" stroke-width="3" marker-end="url(#c)"/>
+ <text x="650" y="88" text-anchor="middle" font-size="13">DrawTextEx</text>
+ <text x="710" y="108" font-size="26" font-weight="bold">Welcome back</text>
+ <text x="20" y="195" font-size="16">Drawing a font at a size other than the one it was loaded with makes it blurry, so each size is loaded once.</text>
+</svg>
+<pre><code>Font titre = LoadFontEx(<span class="s">"assets/fonts/Inter-Bold.ttf"</span>, 34, NULL, 0);
+<span class="c">/* 34 = size in pixels. NULL, 0 = the normal letters (ASCII) */</span>
+
+Vector2 pos;           <span class="c">/* raylib struct with .x and .y (float) */</span>
+pos.x = 792;
+pos.y = 195;
+DrawTextEx(titre, <span class="s">"Welcome back"</span>, pos, 34, 0, texte);
+<span class="c">/* font, text, position (top-left), size, space between letters, color */</span>
+
+UnloadFont(titre);     <span class="c">/* after the loop */</span></code></pre>
+<p><b>Centering a text</b> in a button: <code>MeasureTextEx(font, text, size, 0)</code> returns a <code>Vector2</code> with the width (<code>.x</code>) and height (<code>.y</code>) of the text. Then:</p>
+<pre><code>pos.x = bouton.x + (bouton.width  - taille.x) / 2;
+pos.y = bouton.y + (bouton.height - taille.y) / 2;</code></pre>
+<div class="box warn">If the <code>.ttf</code> file is missing, raylib prints a warning and uses its small built-in font. The window still opens but looks wrong. So the code checks that the font loaded, just like we check <code>malloc</code> and <code>fopen</code>.</div>
+
+<h2>7. Step by step: one "Log in" button</h2>
+<ol class="steps">
+<li>Before the loop: <code>InitWindow</code>, then load the Bold font at size 18.</li>
+<li>Make the rectangle: <code>Rectangle bouton = {792, 421, 336, 40};</code> (x, y, width, 40 px high).</li>
+<li>At each frame, inside <code>BeginDrawing</code>: draw the button with <code>DrawRectangleRounded(bouton, 1, 16, vert)</code>, so it is a pill.</li>
+<li>Measure "Log in" with <code>MeasureTextEx</code> and compute the centered position.</li>
+<li>Draw the text in white with <code>DrawTextEx</code>.</li>
+<li>After the loop: <code>UnloadFont</code>, then <code>CloseWindow</code>.</li>
+</ol>
+<svg viewBox="0 0 900 120" width="900">
+ <rect x="300" y="30" width="300" height="46" rx="23" fill="#1B7F5C"/>
+ <text x="450" y="60" text-anchor="middle" fill="#fff" font-size="18" font-weight="bold">Log in</text>
+ <line x1="300" y1="95" x2="600" y2="95" stroke="#E86F2C" stroke-width="2"/>
+ <text x="450" y="113" text-anchor="middle" font-size="14" fill="#E86F2C">width; text centered: (width - text width) / 2</text>
+ <text x="620" y="58" font-size="14" fill="#626E68">roundness 1 = pill</text>
+</svg>
+
+<h2>8. Where it appears in your code (step 1)</h2>
+<table>
+<tr><th>File</th><th>What it does with raylib</th></tr>
+<tr><td><code>src/main.c</code></td><td><code>InitWindow</code>, the main loop, <code>CloseWindow</code>.</td></tr>
+<tr><td><code>src/ui.c</code></td><td>Colors, fonts (load / unload), <code>dessinerOmbre</code>, <code>dessinerCarte</code>, <code>dessinerBouton</code>, <code>dessinerTexte</code>, <code>dessinerZoneTexte</code>.</td></tr>
+<tr><td><code>src/connexion.c</code></td><td>The login screen: the green half, the title, the white card, the two text boxes and the two buttons.</td></tr>
+</table>
+</main></body></html>

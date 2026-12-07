@@ -1,0 +1,64 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Password hashing (djb2)</title>
+<style>
+body{font-family:Segoe UI,Arial,sans-serif;background:#F6F7F4;color:#1E2421;margin:0;line-height:1.55;font-size:18px}
+main{max-width:980px;margin:0 auto;padding:32px 24px 80px}
+h1{font-size:38px;margin:0 0 6px;color:#146146}
+h2{font-size:26px;margin:44px 0 10px;color:#146146;border-bottom:3px solid #D8F3E5;padding-bottom:4px}
+.sub{color:#626E68;font-size:19px;margin-bottom:24px}
+.box{background:#fff;border-radius:18px;padding:18px 22px;margin:16px 0;box-shadow:0 4px 18px rgba(0,0,0,.07)}
+.warn{background:#FDECEC;border-left:6px solid #D9383A}
+.tip{background:#D8F3E5;border-left:6px solid #1B7F5C}
+pre{background:#1E2421;color:#E8F2EC;border-radius:12px;padding:14px 18px;overflow-x:auto;font-size:16px;line-height:1.45}
+code{font-family:Consolas,monospace;background:#EEF1EE;border-radius:4px;padding:1px 5px;font-size:.92em}
+pre code{background:none;padding:0;color:inherit}
+.k{color:#7FD1AE}.c{color:#9AA8A1}.s{color:#F2B880}
+svg{display:block;margin:14px auto;max-width:100%;height:auto}
+svg text{font-family:Segoe UI,Arial,sans-serif}
+ol.steps li{margin:10px 0}
+table{border-collapse:collapse;margin:10px 0}td,th{border:1px solid #D5DBD7;padding:6px 12px;text-align:left}th{background:#D8F3E5}
+</style>
+</head><body><main>
+<h1>Password hashing (djb2)</h1>
+<div class="sub">Used for the first time at step 2: the password is never saved as text, only its "hash".</div>
+
+<h2>1. The idea</h2>
+<p>A hash function turns a text into a number. The same text always gives the same number. From the number, you cannot easily find the text back.</p>
+<svg viewBox="0 0 900 160" width="900">
+ <rect x="40" y="50" width="200" height="60" rx="12" fill="#D8F3E5"/><text x="140" y="87" text-anchor="middle" font-size="18">"abc"</text>
+ <rect x="340" y="40" width="220" height="80" rx="40" fill="#1B7F5C"/><text x="450" y="87" text-anchor="middle" font-size="18" fill="#fff" font-weight="bold">hacher()</text>
+ <rect x="660" y="50" width="200" height="60" rx="12" fill="#fff" stroke="#1E2421"/><text x="760" y="87" text-anchor="middle" font-size="18">193485963</text>
+ <path d="M240,80 L335,80" stroke="#1E2421" stroke-width="3" marker-end="url(#f)"/>
+ <path d="M560,80 L655,80" stroke="#1E2421" stroke-width="3" marker-end="url(#f)"/>
+ <text x="760" y="140" text-anchor="middle" font-size="15" fill="#626E68">this number goes in users.dat</text>
+ <defs><marker id="f" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1E2421"/></marker></defs>
+</svg>
+
+<h2>2. The djb2 recipe</h2>
+<p>Start with <code>h = 5381</code>. For each letter: <code>h = h * 33 + code of the letter</code>.</p>
+<table>
+<tr><th>Letter</th><th>ASCII code</th><th>Calculation</th><th>h</th></tr>
+<tr><td>start</td><td></td><td></td><td>5381</td></tr>
+<tr><td>a</td><td>97</td><td>5381 * 33 + 97</td><td>177670</td></tr>
+<tr><td>b</td><td>98</td><td>177670 * 33 + 98</td><td>5863208</td></tr>
+<tr><td>c</td><td>99</td><td>5863208 * 33 + 99</td><td>193485963</td></tr>
+</table>
+<p>With a long password, <code>h</code> becomes too big for 4 bytes. With an <code>unsigned long</code>, C simply keeps the low part (it "wraps around"): no error, always the same result.</p>
+
+<h2>3. Checking a password at login</h2>
+<ol class="steps">
+<li>Find the user by name in the list.</li>
+<li>Hash what was typed in the Password box.</li>
+<li>Compare the two numbers. Equal: logged in. Different: "Wrong username or password."</li>
+</ol>
+<div class="box warn">djb2 is simple, good for a school project. Real websites use much slower and stronger functions. Two different passwords can, rarely, give the same number.</div>
+
+<h2>4. In your code</h2>
+<pre><code><span class="k">unsigned long</span> hacher(<span class="k">const char</span> *texte)
+{
+    <span class="k">unsigned long</span> h = 5381;
+    <span class="k">for</span> (<span class="k">int</span> i = 0; texte[i] != <span class="s">'\0'</span>; i++)
+        h = h * 33 + (<span class="k">unsigned char</span>)texte[i];
+    <span class="k">return</span> h;
+}</code></pre>
+<p><code>src/utilisateurs.c</code>. Used in <code>src/inscription.c</code> (to create the account) and <code>src/connexion.c</code> (to check the password).</p>
+</main></body></html>

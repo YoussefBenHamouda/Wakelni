@@ -1,0 +1,60 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Numbers to text: TextFormat</title>
+<style>
+body{font-family:Segoe UI,Arial,sans-serif;background:#F6F7F4;color:#1E2421;margin:0;line-height:1.55;font-size:18px}
+main{max-width:980px;margin:0 auto;padding:32px 24px 80px}
+h1{font-size:38px;margin:0 0 6px;color:#146146}
+h2{font-size:26px;margin:44px 0 10px;color:#146146;border-bottom:3px solid #D8F3E5;padding-bottom:4px}
+.sub{color:#626E68;font-size:19px;margin-bottom:24px}
+.box{background:#fff;border-radius:18px;padding:18px 22px;margin:16px 0;box-shadow:0 4px 18px rgba(0,0,0,.07)}
+.warn{background:#FDECEC;border-left:6px solid #D9383A}
+.tip{background:#D8F3E5;border-left:6px solid #1B7F5C}
+pre{background:#1E2421;color:#E8F2EC;border-radius:12px;padding:14px 18px;overflow-x:auto;font-size:16px;line-height:1.45}
+code{font-family:Consolas,monospace;background:#EEF1EE;border-radius:4px;padding:1px 5px;font-size:.92em}
+pre code{background:none;padding:0;color:inherit}
+.k{color:#7FD1AE}.c{color:#9AA8A1}.s{color:#F2B880}
+svg{display:block;margin:14px auto;max-width:100%;height:auto}
+svg text{font-family:Segoe UI,Arial,sans-serif}
+ol.steps li{margin:10px 0}
+table{border-collapse:collapse;margin:10px 0}td,th{border:1px solid #D5DBD7;padding:6px 12px;text-align:left}th{background:#D8F3E5}
+</style>
+</head><body><main>
+<h1>Numbers to text: TextFormat</h1>
+<div class="sub">Used for the first time at step 3: "5 in stock", prices "1.600 TND", the date in the Edit form.</div>
+
+<h2>1. Like printf, but into a string</h2>
+<p><code>printf</code> writes on the console. raylib's <code>TextFormat</code> takes exactly the same formats (<code>%d</code>, <code>%s</code>...) but <b>returns the text</b>, so we can draw it in the window.</p>
+<pre><code>printf(<span class="s">"%d in stock"</span>, 5);                 <span class="c">/* console: 5 in stock */</span>
+<span class="k">const char</span> *t = TextFormat(<span class="s">"%d in stock"</span>, 5);  <span class="c">/* t points to "5 in stock" */</span>
+dessinerTexte(police, t, 332, 130, COULEUR_TEXTE_GRIS);</code></pre>
+
+<h2>2. Two useful formats</h2>
+<table>
+<tr><th>Format</th><th>Meaning</th><th>Example</th></tr>
+<tr><td><code>%03d</code></td><td>at least 3 digits, add zeros on the left</td><td>600 -&gt; "600", 5 -&gt; "005"</td></tr>
+<tr><td><code>%02d</code></td><td>at least 2 digits</td><td>7 -&gt; "07" (in "07/12/2026")</td></tr>
+</table>
+<p>Prices: 1600 millimes -&gt; <code>TextFormat("%d.%03d", 1600 / 1000, 1600 % 1000)</code> = <code>"1.600"</code>. And 5 millimes -&gt; <code>"0.005"</code>.</p>
+
+<h2>3. Where is the text kept? (important)</h2>
+<p><code>TextFormat</code> does not use <code>malloc</code>. raylib keeps <b>4 boxes</b> of text and uses them in turn. So: no <code>free</code>, but a result is overwritten after 4 more calls.</p>
+<svg viewBox="0 0 900 200" width="900">
+ <g font-size="15" text-anchor="middle">
+ <rect x="80" y="60" width="160" height="60" rx="10" fill="#D8F3E5"/><text x="160" y="95">box 1</text>
+ <rect x="270" y="60" width="160" height="60" rx="10" fill="#D8F3E5"/><text x="350" y="95">box 2</text>
+ <rect x="460" y="60" width="160" height="60" rx="10" fill="#D8F3E5"/><text x="540" y="95">box 3</text>
+ <rect x="650" y="60" width="160" height="60" rx="10" fill="#D8F3E5"/><text x="730" y="95">box 4</text>
+ <text x="160" y="45">call 1, call 5...</text><text x="350" y="45">call 2</text><text x="540" y="45">call 3</text><text x="730" y="45">call 4</text>
+ </g>
+ <path d="M730,125 C730,175 160,175 160,125" fill="none" stroke="#E86F2C" stroke-width="3"/>
+ <text x="450" y="192" text-anchor="middle" font-size="15" fill="#E86F2C">the 5th call writes over the 1st result</text>
+</svg>
+<div class="box tip">Rule in Wakelni: use a <code>TextFormat</code> result right away (draw it or <code>strcpy</code> it). Never use more than 4 at the same time.</div>
+
+<h2>4. In your code</h2>
+<ul>
+<li><code>src/ui.c</code>: <code>texteMontant</code> (prices).</li>
+<li><code>src/dates.c</code>: <code>ecrireDate</code> (copied at once with <code>strcpy</code>), <code>texteTempsRestant</code>.</li>
+<li><code>src/stock.c</code>: <code>"%d in stock, %s"</code> and <code>"%s TND"</code>.</li>
+<li><code>src/formulaire.c</code>: the quantity put back in its text box for Edit.</li>
+</ul>
+</main></body></html>

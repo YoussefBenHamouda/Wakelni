@@ -1,0 +1,85 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Files: fopen, fwrite, fread</title>
+<style>
+body{font-family:Segoe UI,Arial,sans-serif;background:#F6F7F4;color:#1E2421;margin:0;line-height:1.55;font-size:18px}
+main{max-width:980px;margin:0 auto;padding:32px 24px 80px}
+h1{font-size:38px;margin:0 0 6px;color:#146146}
+h2{font-size:26px;margin:44px 0 10px;color:#146146;border-bottom:3px solid #D8F3E5;padding-bottom:4px}
+.sub{color:#626E68;font-size:19px;margin-bottom:24px}
+.box{background:#fff;border-radius:18px;padding:18px 22px;margin:16px 0;box-shadow:0 4px 18px rgba(0,0,0,.07)}
+.warn{background:#FDECEC;border-left:6px solid #D9383A}
+.tip{background:#D8F3E5;border-left:6px solid #1B7F5C}
+pre{background:#1E2421;color:#E8F2EC;border-radius:12px;padding:14px 18px;overflow-x:auto;font-size:16px;line-height:1.45}
+code{font-family:Consolas,monospace;background:#EEF1EE;border-radius:4px;padding:1px 5px;font-size:.92em}
+pre code{background:none;padding:0;color:inherit}
+.k{color:#7FD1AE}.c{color:#9AA8A1}.s{color:#F2B880}
+svg{display:block;margin:14px auto;max-width:100%;height:auto}
+svg text{font-family:Segoe UI,Arial,sans-serif}
+ol.steps li{margin:10px 0}
+table{border-collapse:collapse;margin:10px 0}td,th{border:1px solid #D5DBD7;padding:6px 12px;text-align:left}th{background:#D8F3E5}
+</style>
+</head><body><main>
+<h1>Files: fopen, fwrite, fread, fclose</h1>
+<div class="sub">Used for the first time at step 2, to keep the accounts after the app is closed (<code>data/users.dat</code>).</div>
+
+<h2>1. Why a file?</h2>
+<p>A linked list lives in memory (RAM). When the program ends, the memory is given back and the list is gone. A file lives on the disk, so it is still there next time.</p>
+<svg viewBox="0 0 900 220" width="900">
+ <rect x="30" y="40" width="360" height="140" rx="18" fill="#fff" stroke="#1B7F5C" stroke-width="3"/>
+ <text x="210" y="30" text-anchor="middle" font-size="18" font-weight="bold" fill="#146146">Memory (lost at exit)</text>
+ <rect x="60" y="85" width="90" height="50" rx="8" fill="#D8F3E5"/><text x="105" y="115" text-anchor="middle" font-size="15">sam</text>
+ <rect x="190" y="85" width="90" height="50" rx="8" fill="#D8F3E5"/><text x="235" y="115" text-anchor="middle" font-size="15">lina</text>
+ <path d="M150,110 L188,110" stroke="#1E2421" stroke-width="2" marker-end="url(#f)"/>
+ <path d="M280,110 L330,110" stroke="#1E2421" stroke-width="2"/><text x="340" y="115" font-size="15">NULL</text>
+ <rect x="510" y="40" width="360" height="140" rx="18" fill="#fff" stroke="#E86F2C" stroke-width="3"/>
+ <text x="690" y="30" text-anchor="middle" font-size="18" font-weight="bold" fill="#E86F2C">data/users.dat (kept)</text>
+ <rect x="540" y="85" width="140" height="50" fill="#F6F7F4" stroke="#626E68"/><text x="610" y="115" text-anchor="middle" font-size="15">record sam</text>
+ <rect x="680" y="85" width="140" height="50" fill="#F6F7F4" stroke="#626E68"/><text x="750" y="115" text-anchor="middle" font-size="15">record lina</text>
+ <path d="M400,95 L500,95" stroke="#1B7F5C" stroke-width="3" marker-end="url(#f)"/><text x="450" y="85" text-anchor="middle" font-size="14">fwrite</text>
+ <path d="M500,135 L400,135" stroke="#E86F2C" stroke-width="3" marker-end="url(#f)"/><text x="450" y="158" text-anchor="middle" font-size="14">fread</text>
+ <defs><marker id="f" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1E2421"/></marker></defs>
+</svg>
+
+<h2>2. The four functions</h2>
+<table>
+<tr><th>Function</th><th>What it does</th></tr>
+<tr><td><code>FILE *f = fopen("data/users.dat", "wb");</code></td><td>Opens the file. <code>"wb"</code> = write, binary (the old content is erased). <code>"rb"</code> = read, binary. Returns <code>NULL</code> if it fails: always test it, like <code>malloc</code>.</td></tr>
+<tr><td><code>fwrite(&amp;x, sizeof(T), 1, f);</code></td><td>Copies the bytes of one variable <code>x</code> of type <code>T</code> into the file.</td></tr>
+<tr><td><code>fread(&amp;x, sizeof(T), 1, f);</code></td><td>Copies the next bytes of the file into <code>x</code>. Returns how many records it could read: 1, or 0 at the end of the file.</td></tr>
+<tr><td><code>fclose(f);</code></td><td>Finishes the work and frees the file. Like <code>free</code> for <code>malloc</code>.</td></tr>
+</table>
+<div class="box tip">"Binary" means the bytes of the struct are copied as they are in memory, not as readable text. Open <code>users.dat</code> in Notepad and you will see strange characters: this is normal.</div>
+
+<h2>3. Never write the pointer</h2>
+<p>A cell has the data and <code>suivant</code>. <code>suivant</code> is a memory address, for example <code>0x5A10</code>. Next time the program runs, that address means nothing. So we write <b>only <code>donnee</code></b>, and when we read, we build a brand new list.</p>
+<svg viewBox="0 0 900 170" width="900">
+ <rect x="60" y="40" width="300" height="70" rx="10" fill="#fff" stroke="#1E2421" stroke-width="2"/>
+ <rect x="60" y="40" width="210" height="70" rx="10" fill="#D8F3E5"/><text x="165" y="80" text-anchor="middle" font-size="16">donnee (written)</text>
+ <text x="315" y="80" text-anchor="middle" font-size="15" fill="#D9383A">suivant</text>
+ <text x="315" y="135" text-anchor="middle" font-size="14" fill="#D9383A">not written</text>
+ <path d="M270,75 L520,75" stroke="#1B7F5C" stroke-width="3" marker-end="url(#f)"/>
+ <rect x="530" y="45" width="300" height="60" fill="#F6F7F4" stroke="#626E68"/><text x="680" y="80" text-anchor="middle" font-size="16">one record in the file</text>
+</svg>
+
+<h2>4. Step by step: saving then loading two users</h2>
+<ol class="steps">
+<li><code>fopen(..., "wb")</code>: the file is created empty.</li>
+<li>Loop on the list: <code>fwrite(&amp;p-&gt;donnee, ...)</code> for sam, then for lina. The file has 2 records.</li>
+<li><code>fclose</code>.</li>
+<li>Next start: <code>fopen(..., "rb")</code>. If it returns <code>NULL</code>, the file does not exist yet: we return an empty list (<code>NULL</code>).</li>
+<li><code>while (fread(&amp;u, ...) == 1)</code>: first turn reads sam, inserts it at the end of the list; second turn reads lina; third turn returns 0: stop.</li>
+<li><code>fclose</code>. The list is the same as before, with new addresses.</li>
+</ol>
+
+<h2>5. In your code</h2>
+<pre><code><span class="k">int</span> sauvegarderUtilisateurs(TypeCelluleUtilisateur *L)
+{
+    FILE *f = fopen(FICHIER_UTILISATEURS, <span class="s">"wb"</span>);
+    <span class="k">if</span> (f == NULL) { ... <span class="k">return</span> 0; }
+    <span class="k">for</span> (p = L; p != NULL; p = p-&gt;suivant)
+        fwrite(&amp;p-&gt;donnee, <span class="k">sizeof</span>(TypeUtilisateur), 1, f);
+    fclose(f);
+    <span class="k">return</span> 1;
+}</code></pre>
+<p>Files: <code>src/utilisateurs.c</code> (step 2), then the same pattern in <code>src/produits.c</code> and <code>src/reservations.c</code>. The folder <code>data/</code> is created at startup by raylib's <code>MakeDirectory("data")</code>, because <code>fopen</code> cannot create a folder.</p>
+<div class="box warn">If you change a struct (add a field), the old <code>.dat</code> file no longer matches its size. Delete the old file in <code>data/</code> after such a change.</div>
+</main></body></html>
